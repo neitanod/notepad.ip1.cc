@@ -1,0 +1,186 @@
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <meta charset="utf-8">
+    <link rel="stylesheet" href="lib/fontawesome/css/all.min.css">
+  </head>
+  <body>
+    <script src="lib/axios.min.js"></script>
+    <script src="lib/publish.js"></script>
+    <div id="screen">
+        <textarea spellcheck="false" id="text" placeholder="Escribe algo..."></textarea>
+        <button onclick="save();" id="saver" title="Guardar" class="no-print">
+            <i class="fas fa-save"></i>
+        </button>
+        <pre id="console"></pre>
+        <div id="input-box">
+            > <input id="input" type="text"></input>
+        </div>
+    </div>
+    <script>
+    function $(selector) { return document.querySelector(selector); }
+
+    function getFirstLine(text) {
+        text = (text || '').trim();
+        var index = text.indexOf("\n");
+        if (index === -1) index = undefined;
+        return text.substring(0, index) || 'Notepad';
+    }
+
+    function autoResize() {
+        var el = $('#text');
+        el.style.height = 'auto';
+        el.style.height = Math.max(el.scrollHeight, window.innerHeight - 40) + 'px';
+    }
+
+    function showSaveSuccess() {
+        const btn = $('#saver');
+        const icon = btn.querySelector('i');
+        btn.classList.remove('saving');
+        btn.classList.add('success');
+        icon.className = 'fas fa-check';
+        setTimeout(function() {
+            btn.classList.remove('success');
+            btn.disabled = false;
+            icon.className = 'fas fa-save';
+        }, 1500);
+    }
+
+    function showSaveError() {
+        const btn = $('#saver');
+        const icon = btn.querySelector('i');
+        btn.classList.remove('saving');
+        btn.disabled = false;
+        icon.className = 'fas fa-save';
+    }
+
+    let binding;
+
+    document.addEventListener("DOMContentLoaded", function() {
+        const pub = new Publish({
+            storageKey: 'notepad-secret-key',
+            defaultName: () => 'nota-' + Date.now() + '.txt'
+        });
+
+        binding = pub.bind({
+            get: () => $('#text').value,
+            set: (data) => {
+                $('#text').value = data;
+                document.title = getFirstLine(data);
+                autoResize();
+            },
+            onSaveStart: () => {
+                const btn = $('#saver');
+                btn.disabled = true;
+                btn.classList.add('saving');
+            },
+            onSaveEnd: (success) => {
+                if (success) {
+                    document.title = getFirstLine($('#text').value);
+                    showSaveSuccess();
+                } else {
+                    showSaveError();
+                }
+            },
+            onError: (err) => console.log('Error:', err)
+        });
+
+        $('#text').addEventListener('input', autoResize);
+        setTimeout(autoResize, 100);
+    });
+
+    function save() {
+        binding.save();
+    }
+
+    </script>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            background-color: #faf8f5;
+        }
+        #text {
+            width: 100%;
+            min-height: calc(100vh - 40px);
+            padding: 10px 15px;
+            border: none;
+            background-color: transparent;
+            resize: none;
+            overflow: hidden;
+            display: block;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 16px;
+            line-height: 1.6;
+            color: #3d3d3d;
+            white-space: pre-wrap;
+            outline: none;
+        }
+        #text::placeholder {
+            color: #b5a99a;
+        }
+        #input-box {
+            display: none;
+        }
+        #input {
+            border: none;
+            width: 90%;
+        }
+        #input:focus{
+            outline: none;
+        }
+        #input-box.show {
+            display: block;
+        }
+        #saver {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            border: none;
+            background-color: #8b7355;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15), 0 2px 4px rgba(0, 0, 0, 0.12);
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #saver:hover {
+            background-color: #6d5a45;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2), 0 4px 8px rgba(0, 0, 0, 0.15);
+            transform: scale(1.05);
+        }
+        #saver:active {
+            transform: scale(0.95);
+        }
+        #saver.saving {
+            background-color: #b5a99a;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+        #saver.success {
+            background-color: #5a8f5a;
+            animation: pulse 0.3s ease;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+            100% { transform: scale(1); }
+        }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+  </body>
+</html>
