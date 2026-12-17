@@ -6,9 +6,14 @@
   </head>
   <body>
     <script src="lib/axios.min.js"></script>
+    <script src="lib/qr.js"></script>
     <script src="lib/publish.js"></script>
+    <script src="lib/publish-key-transfer.js"></script>
     <div id="screen">
         <textarea spellcheck="false" id="text" placeholder="Escribe algo..."></textarea>
+        <button onclick="keys.open();" id="key-transfer" title="Usar mi llave en otro dispositivo" aria-label="Usar mi llave en otro dispositivo" class="no-print">
+            <i class="fas fa-key"></i>
+        </button>
         <button onclick="openInNotas();" id="open-notas" title="Abrir en Notas" class="no-print">
             <i class="fas fa-book-open"></i>
         </button>
@@ -58,12 +63,17 @@
     }
 
     let binding;
+    let keys;
 
     document.addEventListener("DOMContentLoaded", function() {
         const pub = new Publish({
             storageKey: 'notepad-secret-key',
             defaultName: () => 'nota-' + Date.now() + '.txt'
         });
+
+        // Lets the user carry this browser's key to another device, so both save to the
+        // same namespace. Attached before bind() so an imported key is in place first.
+        keys = PublishKeyTransfer.attach(pub, { accent: '#8b7355' });
 
         binding = pub.bind({
             get: () => $('#text').value,
@@ -202,6 +212,32 @@
             transform: scale(1.05);
         }
         #open-notas:active {
+            transform: scale(0.95);
+        }
+        #key-transfer {
+            position: fixed;
+            bottom: 24px;
+            right: 168px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            border: none;
+            background-color: #b5a99a;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15), 0 2px 4px rgba(0, 0, 0, 0.12);
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #key-transfer:hover {
+            background-color: #8b7355;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2), 0 4px 8px rgba(0, 0, 0, 0.15);
+            transform: scale(1.05);
+        }
+        #key-transfer:active {
             transform: scale(0.95);
         }
         #saver.saving {
