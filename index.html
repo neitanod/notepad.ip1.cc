@@ -9,6 +9,9 @@
     <script src="lib/publish.js"></script>
     <div id="screen">
         <textarea spellcheck="false" id="text" placeholder="Escribe algo..."></textarea>
+        <button onclick="openInNotas();" id="open-notas" title="Abrir en Notas" class="no-print">
+            <i class="fas fa-book-open"></i>
+        </button>
         <button onclick="save();" id="saver" title="Guardar" class="no-print">
             <i class="fas fa-save"></i>
         </button>
@@ -93,6 +96,18 @@
         binding.save();
     }
 
+    function openInNotas() {
+        const url = binding.getUrl();
+        if (url) {
+            window.open('https://notas.ip1.cc/?' + url, '_blank');
+        } else {
+            binding.save().then(() => {
+                const u = binding.getUrl();
+                if (u) window.open('https://notas.ip1.cc/?' + u, '_blank');
+            });
+        }
+    }
+
     </script>
     <style>
         * {
@@ -160,6 +175,33 @@
             transform: scale(1.05);
         }
         #saver:active {
+            transform: scale(0.95);
+        }
+        #open-notas {
+            position: fixed;
+            bottom: 24px;
+            right: 96px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            border: none;
+            background-color: #8b7355;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15), 0 2px 4px rgba(0, 0, 0, 0.12);
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+        }
+        #open-notas:hover {
+            background-color: #6d5a45;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2), 0 4px 8px rgba(0, 0, 0, 0.15);
+            transform: scale(1.05);
+        }
+        #open-notas:active {
             transform: scale(0.95);
         }
         #saver.saving {
