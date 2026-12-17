@@ -11,15 +11,23 @@
     <script src="lib/publish-key-transfer.js"></script>
     <div id="screen">
         <textarea spellcheck="false" id="text" placeholder="Escribe algo..."></textarea>
-        <button onclick="keys.open();" id="key-transfer" title="Usar mi llave en otro dispositivo" aria-label="Usar mi llave en otro dispositivo" class="no-print">
-            <i class="fas fa-key"></i>
-        </button>
-        <button onclick="openInNotas();" id="open-notas" title="Abrir en Notas" class="no-print">
-            <i class="fas fa-book-open"></i>
-        </button>
-        <button onclick="save();" id="saver" title="Guardar" class="no-print">
-            <i class="fas fa-save"></i>
-        </button>
+        <!-- One button with three vertical dots; tapping it unfolds the actions upwards. -->
+        <div id="actions" class="no-print">
+            <div id="actions-list">
+                <button onclick="closeActions(); keys.open();" id="key-transfer" title="Usar mi llave en otro dispositivo" aria-label="Usar mi llave en otro dispositivo">
+                    <span class="action-label">Llave</span><i class="fas fa-key"></i>
+                </button>
+                <button onclick="closeActions(); openInNotas();" id="open-notas" title="Abrir en Notas" aria-label="Abrir en Notas">
+                    <span class="action-label">Abrir en Notas</span><i class="fas fa-book-open"></i>
+                </button>
+                <button onclick="save();" id="saver" title="Guardar" aria-label="Guardar">
+                    <span class="action-label">Guardar</span><i class="fas fa-save"></i>
+                </button>
+            </div>
+            <button onclick="toggleActions();" id="actions-toggle" title="Acciones" aria-label="Acciones" aria-expanded="false" aria-controls="actions-list">
+                <i class="fas fa-ellipsis-v"></i>
+            </button>
+        </div>
         <pre id="console"></pre>
         <div id="input-box">
             > <input id="input" type="text"></input>
@@ -51,6 +59,7 @@
             btn.classList.remove('success');
             btn.disabled = false;
             icon.className = 'fas fa-save';
+            closeActions();
         }, 1500);
     }
 
@@ -105,6 +114,25 @@
     function save() {
         binding.save();
     }
+
+    // The actions menu stays open while saving so the check mark is seen;
+    // showSaveSuccess() closes it afterwards.
+    function setActions(open) {
+        $('#actions').classList.toggle('open', open);
+        $('#actions-toggle').setAttribute('aria-expanded', open ? 'true' : 'false');
+        $('#actions-toggle i').className = open ? 'fas fa-times' : 'fas fa-ellipsis-v';
+        $('#actions-list').querySelectorAll('button').forEach(function(b) { b.tabIndex = open ? 0 : -1; });
+    }
+    function toggleActions() { setActions(!$('#actions').classList.contains('open')); }
+    function closeActions() { setActions(false); }
+
+    document.addEventListener('DOMContentLoaded', closeActions);
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('#actions')) closeActions();
+    });
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') closeActions();
+    });
 
     function openInNotas() {
         const url = binding.getUrl();
@@ -161,91 +189,98 @@
         #input-box.show {
             display: block;
         }
-        #saver {
+        #actions {
             position: fixed;
-            bottom: 24px;
             right: 24px;
-            width: 56px;
+            bottom: calc(24px + env(safe-area-inset-bottom));
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 14px;
+            z-index: 10;
+        }
+        #actions-list {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 12px;
+            /* Folded, the list takes no taps: the textarea underneath stays usable. */
+            pointer-events: none;
+        }
+        #actions.open #actions-list {
+            pointer-events: auto;
+        }
+        #actions button {
             height: 56px;
-            border-radius: 50%;
             border: none;
+            border-radius: 28px;
             background-color: #8b7355;
             color: white;
             font-size: 20px;
             cursor: pointer;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15), 0 2px 4px rgba(0, 0, 0, 0.12);
-            transition: all 0.2s ease;
             display: flex;
             align-items: center;
             justify-content: center;
+            -webkit-tap-highlight-color: transparent;
         }
-        #saver:hover {
+        #actions-toggle {
+            width: 56px;
+            transition: background-color 0.2s ease, transform 0.2s ease;
+        }
+        #actions-toggle:hover {
             background-color: #6d5a45;
-            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2), 0 4px 8px rgba(0, 0, 0, 0.15);
             transform: scale(1.05);
         }
-        #saver:active {
+        #actions-toggle:active {
             transform: scale(0.95);
         }
-        #open-notas {
-            position: fixed;
-            bottom: 24px;
-            right: 96px;
-            width: 56px;
-            height: 56px;
-            border-radius: 50%;
-            border: none;
-            background-color: #8b7355;
-            color: white;
-            font-size: 20px;
-            cursor: pointer;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15), 0 2px 4px rgba(0, 0, 0, 0.12);
-            transition: all 0.2s ease;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            text-decoration: none;
-        }
-        #open-notas:hover {
+        #actions.open #actions-toggle {
             background-color: #6d5a45;
-            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2), 0 4px 8px rgba(0, 0, 0, 0.15);
-            transform: scale(1.05);
         }
-        #open-notas:active {
-            transform: scale(0.95);
+        #actions-list button {
+            padding: 0 18px 0 20px;
+            gap: 12px;
+            opacity: 0;
+            transform: translateY(16px) scale(0.9);
+            transition: opacity 0.18s ease, transform 0.22s cubic-bezier(.2, .8, .3, 1), background-color 0.2s ease;
         }
-        #key-transfer {
-            position: fixed;
-            bottom: 24px;
-            right: 168px;
-            width: 56px;
-            height: 56px;
-            border-radius: 50%;
-            border: none;
-            background-color: #b5a99a;
-            color: white;
-            font-size: 20px;
-            cursor: pointer;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15), 0 2px 4px rgba(0, 0, 0, 0.12);
-            transition: all 0.2s ease;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+        #actions-list button i {
+            width: 22px;
+            text-align: center;
         }
-        #key-transfer:hover {
-            background-color: #8b7355;
-            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2), 0 4px 8px rgba(0, 0, 0, 0.15);
-            transform: scale(1.05);
+        .action-label {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            font-size: 15px;
+            font-weight: 600;
+            white-space: nowrap;
         }
-        #key-transfer:active {
-            transform: scale(0.95);
+        #actions.open #actions-list button {
+            opacity: 1;
+            transform: none;
         }
-        #saver.saving {
+        /* The action closest to the thumb arrives first. */
+        #actions.open #actions-list button:nth-last-child(2) { transition-delay: 0.04s; }
+        #actions.open #actions-list button:nth-last-child(3) { transition-delay: 0.08s; }
+        #actions-list button:hover {
+            background-color: #6d5a45;
+        }
+        #actions-list button:active {
+            transform: scale(0.96);
+        }
+        #actions button:focus-visible {
+            outline: 2px solid #3d3d3d;
+            outline-offset: 2px;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #actions button { transition: none !important; }
+        }
+        #actions-list #saver.saving {
             background-color: #b5a99a;
             cursor: not-allowed;
             pointer-events: none;
         }
-        #saver.success {
+        #actions-list #saver.success {
             background-color: #5a8f5a;
             animation: pulse 0.3s ease;
         }
